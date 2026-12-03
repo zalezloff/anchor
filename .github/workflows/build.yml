@@ -14,6 +14,17 @@ env:
   APP_NAME: Locus
 
 jobs:
+  core-tests:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: swift test
+        working-directory: Packages/AnchorCore
+        run: swift test 2>&1 | tee ../../core-tests.log
+      - name: Summary
+        if: always()
+        run: grep -E "error:|failed|passed|Executed" core-tests.log | tail -40 || true
+
   ipa:
     runs-on: macos-latest
     steps:
