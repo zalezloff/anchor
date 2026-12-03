@@ -60,4 +60,14 @@ final class ObservationTests: HoldTestCase {
         for s in 1...90 { await tick(at: Double(s)) }
         XCTAssertEqual(events, [.dropped])
     }
+
+    /// CoreLocation can deliver a last real fix right after the point is
+    /// applied; that must not be read as a loss.
+    func test_observed_realFixWithinGraceAfterApply_ignored() async {
+        await controller.start(p)
+        clock.now = t0.addingTimeInterval(1)
+        await controller.observed(north(of: p, meters: 5_000), isSimulated: false)
+        XCTAssertEqual(controller.state, .holding(since: t0))
+        XCTAssertEqual(events, [])
+    }
 }
