@@ -13,9 +13,9 @@ final class ObservationTests: HoldTestCase {
     func test_observed_notSimulated_isLostImmediately() async {
         await controller.start(p)
         engine.alwaysFailSet = true
-        clock.now = t0.addingTimeInterval(2)
+        clock.now = t0.addingTimeInterval(5)
         await controller.observed(p, isSimulated: false)
-        XCTAssertEqual(controller.state, .lost(since: t0.addingTimeInterval(2)))
+        XCTAssertEqual(controller.state, .lost(since: t0.addingTimeInterval(5)))
         XCTAssertEqual(events, [.dropped])
         XCTAssertEqual(engine.setCalls.count, 2, "loss must trigger an immediate re-apply")
     }
@@ -23,8 +23,9 @@ final class ObservationTests: HoldTestCase {
     func test_observed_farFromPin_isLost() async {
         await controller.start(p)
         engine.alwaysFailSet = true
+        clock.now = t0.addingTimeInterval(5)
         await controller.observed(north(of: p, meters: 150), isSimulated: true)
-        XCTAssertEqual(controller.state, .lost(since: t0))
+        XCTAssertEqual(controller.state, .lost(since: t0.addingTimeInterval(5)))
         XCTAssertEqual(events, [.dropped])
     }
 
@@ -39,10 +40,10 @@ final class ObservationTests: HoldTestCase {
     func test_lost_thenSetSucceeds_holdingAndRestored() async {
         await controller.start(p)
         engine.setResults = [false]
-        clock.now = t0.addingTimeInterval(2)
+        clock.now = t0.addingTimeInterval(5)
         await controller.observed(p, isSimulated: false)   // lost, re-apply fails
-        await tick(at: 3)                                   // backoff 1 s → retry succeeds
-        XCTAssertEqual(controller.state, .holding(since: t0.addingTimeInterval(3)))
+        await tick(at: 6)                                   // backoff 1 s → retry succeeds
+        XCTAssertEqual(controller.state, .holding(since: t0.addingTimeInterval(6)))
         XCTAssertEqual(events, [.dropped, .restored])
     }
 
@@ -56,8 +57,9 @@ final class ObservationTests: HoldTestCase {
     func test_lost_doesNotDoubleNotifyAfter60s() async {
         await controller.start(p)
         engine.alwaysFailSet = true
+        clock.now = t0.addingTimeInterval(5)
         await controller.observed(p, isSimulated: false)
-        for s in 1...90 { await tick(at: Double(s)) }
+        for s in 6...90 { await tick(at: Double(s)) }
         XCTAssertEqual(events, [.dropped])
     }
 
