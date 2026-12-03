@@ -1,10 +1,13 @@
-name: Locus
+name: Anchor
 options:
-  bundleIdPrefix: com.chrismack
+  bundleIdPrefix: com.anchorhold
   deploymentTarget:
     iOS: "18.0"
   xcodeVersion: "16.0"
   createIntermediateGroups: true
+packages:
+  AnchorCore:
+    path: Packages/AnchorCore
   # Icon Composer packages must be treated as a single file, not exploded.
   fileTypes:
     icon:
@@ -17,12 +20,14 @@ settings:
     TARGETED_DEVICE_FAMILY: "1,2"
     IPHONEOS_DEPLOYMENT_TARGET: "18.0"
 targets:
-  Locus:
+  Anchor:
     type: application
     platform: iOS
     scheme: {}
+    dependencies:
+      - package: AnchorCore
     sources:
-      - path: Locus
+      - path: Anchor
         excludes:
           - "**/Info.plist"
       - path: AppIcon.icon
@@ -32,12 +37,12 @@ targets:
         buildPhase: none
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.chrismack.locus
-        PRODUCT_NAME: Locus
-        MARKETING_VERSION: "1.0.3"
-        CURRENT_PROJECT_VERSION: "4"
-        INFOPLIST_FILE: Locus/Resources/Info.plist
-        CODE_SIGN_ENTITLEMENTS: Locus/Resources/Locus.entitlements
+        PRODUCT_BUNDLE_IDENTIFIER: com.anchorhold.anchor
+        PRODUCT_NAME: Anchor
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: Anchor/Resources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Anchor/Resources/Anchor.entitlements
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: ""
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
