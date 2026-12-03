@@ -1,0 +1,166 @@
+import Foundation
+
+/// Event-driven state machine that keeps one simulated point applied.
+///
+/// The host app feeds it `tick()` about once a second plus network and
+/// location observations; all timing comes from the injected clock, so the
+/// whole policy is testable without a device.
+@MainActor
+public final class HoldController {
+    public private(set) var state: HoldState = .idle {
+        didSet { if state != oldValue { onChange?(state) } }
+    }
+    public private(set) var point: Coordinate?
+    public var onChange: ((HoldState) -> Void)?
+    public var onEvent: ((HoldEvent) -> Void)?
+    public var config: HoldConfig
+
+    private let engine: LocationSimulating
+    private let store: HoldStore
+    private let log: HoldLog
+    private let now: () -> Date
+
+    private var inFlight = false
+    private var pendingPoint: Coordinate?
+    private var lastSendAt: Date?
+    private var nextAttemptAt: Date?
+    private var failures = 0
+    private var needsClear = false
+
+    public init(
+        engine: LocationSimulating,
+        store: HoldStore,
+        log: HoldLog,
+        config: HoldConfig = HoldConfig(),
+        now: @escaping () -> Date = Date.init
+    ) {
+        self.engine = engine
+        self.store = store
+        self.log = log
+        self.config = config
+        self.now = now
+    }
+
+    // MARK: Commands
+
+    public func start(_ coordinate: Coordinate) async {
+        point = coordinate
+        store.saveActivePoint(coordinate)
+        needsClear = false
+        record("hold requested at \(coordinate.label)")
+        if inFlight {
+            pendingPoint = coordinate
+            return
+        }
+        if case .holding = state {} else { state = .connecting }
+        await attempt(coordinate)
+    }
+
+    public func stop() async {
+        point = nil
+        pendingPoint = nil
+        store.saveActivePoint(nil)
+        state = .idle
+        failures = 0
+        nextAttemptAt = nil
+        record("release requested")
+        await clearNow()
+    }
+
+    public func restoreIfNeeded() async {
+        guard state == .idle, point == nil, let saved = store.loadActivePoint() else { return }
+        record("restoring saved point")
+        await start(saved)
+    }
+
+    // MARK: Inputs
+
+    public func tick() async {
+        if needsClear, point == nil, !inFlight {
+            await clearNow()
+            return
+        }
+        guard let point, !inFlight else { return }
+        let t = now()
+        switch state {
+        case .holding:
+            if let last = lastSendAt, t.timeIntervalSince(last) < config.resendInterval { return }
+            await attempt(point)
+        case .reconnecting, .lost:
+            if let next = nextAttemptAt, t < next { return }
+            await attempt(point)
+        case .idle, .connecting:
+            return
+        }
+    }
+
+    public func networkChanged(isCellularOnly: Bool) async {}
+
+    public func observed(_ coordinate: Coordinate, isSimulated: Bool) async {}
+
+    // MARK: Internals
+
+    private func attempt(_ coordinate: Coordinate) async {
+        inFlight = true
+        var ok = true
+        do {
+            try await engine.set(coordinate)
+        } catch {
+            ok = false
+        }
+        inFlight = false
+        lastSendAt = now()
+
+        guard self.point != nil else {
+            // Released while the call was in flight: undo whatever landed.
+            needsClear = true
+            return
+        }
+        if let pending = pendingPoint {
+            pendingPoint = nil
+            if pending != coordinate {
+                await attempt(pending)
+                return
+            }
+        }
+        ok ? succeeded() : failed()
+    }
+
+    private func succeeded() {
+        failures = 0
+        nextAttemptAt = nil
+        if case .holding = state { return }
+        state = .holding(since: now())
+        record("holding \(point?.label ?? "")")
+    }
+
+    private func failed() {
+        failures += 1
+        let t = now()
+        switch state {
+        case .reconnecting(let since, _):
+            state = .reconnecting(since: since, attempt: failures)
+        case .lost:
+            break
+        default:
+            state = .reconnecting(since: t, attempt: failures)
+        }
+        nextAttemptAt = t.addingTimeInterval(HoldConfig.backoff(attempt: failures))
+        record("set failed (attempt \(failures))")
+    }
+
+    private func clearNow() async {
+        do {
+            try await engine.clear()
+            needsClear = false
+            record("simulation cleared")
+        } catch {
+            needsClear = true
+            record("clear failed, will retry")
+        }
+    }
+
+    private func record(_ message: String) {
+        log.append(message, at: now())
+    }
+}
