@@ -20,6 +20,7 @@ targets:
   Locus:
     type: application
     platform: iOS
+    scheme: {}
     sources:
       - path: Locus
         excludes:
