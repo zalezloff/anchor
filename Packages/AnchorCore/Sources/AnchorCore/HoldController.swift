@@ -114,7 +114,29 @@ public final class HoldController {
         }
     }
 
-    public func observed(_ coordinate: Coordinate, isSimulated: Bool) async {}
+    public func observed(_ coordinate: Coordinate, isSimulated: Bool) async {
+        guard let point else { return }
+        let t = now()
+        switch state {
+        case .holding(let since):
+            if t.timeIntervalSince(since) < config.observationGrace { return }
+        case .reconnecting:
+            break
+        case .idle, .connecting, .lost:
+            return
+        }
+        let distance = coordinate.distance(to: point)
+        guard !isSimulated || distance > config.lossDistance else { return }
+        state = .lost(since: t)
+        record("real location is back (simulated: \(isSimulated), \(Int(distance)) m from point)")
+        if !droppedNotified {
+            droppedNotified = true
+            onEvent?(.dropped)
+        }
+        nextAttemptAt = nil
+        guard !inFlight else { return }
+        await attempt(point)
+    }
 
     // MARK: Internals
 

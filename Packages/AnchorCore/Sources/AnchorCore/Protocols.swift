@@ -34,6 +34,9 @@ public struct HoldConfig: Sendable {
     public var resendInterval: TimeInterval = 5
     public var dropNotifyAfter: TimeInterval = 60
     public var lossDistance: Double = 100
+    /// Observations this soon after the point was applied are ignored:
+    /// CoreLocation may still hand over its last real fix.
+    public var observationGrace: TimeInterval = 3
 
     public init() {}
 
