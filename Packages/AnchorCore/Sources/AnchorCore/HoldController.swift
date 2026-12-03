@@ -26,6 +26,9 @@ public final class HoldController {
     private var nextAttemptAt: Date?
     private var failures = 0
     private var needsClear = false
+    private var isCellularOnly = false
+    private var droppedNotified = false
+    private var hintSent = false
 
     public init(
         engine: LocationSimulating,
@@ -63,6 +66,8 @@ public final class HoldController {
         state = .idle
         failures = 0
         nextAttemptAt = nil
+        droppedNotified = false
+        hintSent = false
         record("release requested")
         await clearNow()
     }
@@ -82,6 +87,7 @@ public final class HoldController {
         }
         guard let point, !inFlight else { return }
         let t = now()
+        checkDropTimeout(at: t)
         switch state {
         case .holding:
             if let last = lastSendAt, t.timeIntervalSince(last) < config.resendInterval { return }
@@ -94,7 +100,19 @@ public final class HoldController {
         }
     }
 
-    public func networkChanged(isCellularOnly: Bool) async {}
+    public func networkChanged(isCellularOnly: Bool) async {
+        if self.isCellularOnly != isCellularOnly {
+            record("network changed: \(isCellularOnly ? "cellular only" : "wi-fi/other")")
+        }
+        self.isCellularOnly = isCellularOnly
+        guard let point, !inFlight else { return }
+        switch state {
+        case .holding, .reconnecting, .lost:
+            await attempt(point)
+        case .idle, .connecting:
+            return
+        }
+    }
 
     public func observed(_ coordinate: Coordinate, isSimulated: Bool) async {}
 
@@ -129,9 +147,14 @@ public final class HoldController {
     private func succeeded() {
         failures = 0
         nextAttemptAt = nil
+        hintSent = false
         if case .holding = state { return }
         state = .holding(since: now())
         record("holding \(point?.label ?? "")")
+        if droppedNotified {
+            droppedNotified = false
+            onEvent?(.restored)
+        }
     }
 
     private func failed() {
@@ -147,6 +170,19 @@ public final class HoldController {
         }
         nextAttemptAt = t.addingTimeInterval(HoldConfig.backoff(attempt: failures))
         record("set failed (attempt \(failures))")
+        if isCellularOnly, failures >= 3, !hintSent {
+            hintSent = true
+            onEvent?(.cellularHint)
+        }
+        checkDropTimeout(at: t)
+    }
+
+    private func checkDropTimeout(at t: Date) {
+        guard !droppedNotified, case .reconnecting(let since, _) = state,
+              t.timeIntervalSince(since) >= config.dropNotifyAfter else { return }
+        droppedNotified = true
+        record("still reconnecting after \(Int(config.dropNotifyAfter)) s")
+        onEvent?(.dropped)
     }
 
     private func clearNow() async {

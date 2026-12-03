@@ -37,7 +37,10 @@ public struct HoldConfig: Sendable {
 
     public init() {}
 
+    /// Seconds to wait after the given failed attempt: 1, 2, 4, 8, 16, then 30.
     public static func backoff(attempt: Int) -> TimeInterval {
-        1
+        let n = max(1, attempt)
+        guard n < 6 else { return 30 }
+        return min(30, pow(2, Double(n - 1)))
     }
 }
