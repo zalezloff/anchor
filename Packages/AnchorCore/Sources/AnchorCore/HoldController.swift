@@ -142,11 +142,11 @@ public final class HoldController {
 
     private func attempt(_ coordinate: Coordinate) async {
         inFlight = true
-        var ok = true
+        var failure: String?
         do {
             try await engine.set(coordinate)
         } catch {
-            ok = false
+            failure = error.localizedDescription
         }
         inFlight = false
         lastSendAt = now()
@@ -163,7 +163,7 @@ public final class HoldController {
                 return
             }
         }
-        ok ? succeeded() : failed()
+        if let failure { failed(reason: failure) } else { succeeded() }
     }
 
     private func succeeded() {
@@ -179,7 +179,7 @@ public final class HoldController {
         }
     }
 
-    private func failed() {
+    private func failed(reason: String) {
         failures += 1
         let t = now()
         switch state {
@@ -191,7 +191,7 @@ public final class HoldController {
             state = .reconnecting(since: t, attempt: failures)
         }
         nextAttemptAt = t.addingTimeInterval(HoldConfig.backoff(attempt: failures))
-        record("set failed (attempt \(failures))")
+        record("set failed (attempt \(failures)): \(reason)")
         if isCellularOnly, failures >= 3, !hintSent {
             hintSent = true
             onEvent?(.cellularHint)
@@ -214,7 +214,7 @@ public final class HoldController {
             record("simulation cleared")
         } catch {
             needsClear = true
-            record("clear failed, will retry")
+            record("clear failed, will retry: \(error.localizedDescription)")
         }
     }
 
