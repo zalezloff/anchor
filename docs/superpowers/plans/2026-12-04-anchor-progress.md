@@ -1,27 +1,20 @@
-# Anchor — progress checkpoint (2026-12-04)
+# Anchor — progress (2026-12-04, end of day)
 
 Plan: `docs/superpowers/plans/2026-12-04-anchor.md` · Spec: `docs/superpowers/specs/2026-12-04-anchor-design.md`
-Execution: inline (executing-plans). Branch: `anchor`. Remote `upstream` = ChrisMack32/Locus. No `origin` yet.
-Detailed ledger (git-ignored): `.superpowers/sdd/2026-12-04-anchor/progress.md`.
+Repo: https://github.com/zalezloff/anchor (fork of ChrisMack32/Locus), branch `anchor`.
+CI: GitHub Actions; runner label from repo variable `MAC_RUNNER` (currently `macos-15-intel`,
+macOS arm64 hosted runners were not being acquired). Newest Xcode is selected (26.3).
 
-## Done (committed locally, NOT yet verified in CI)
-- Task 1: `.github/workflows/build.yml` (jobs `core-tests`, `ipa`; APP_NAME=Anchor).
-- Tasks 2–5: `Packages/AnchorCore` — Coordinate, HoldLog, HoldController (start/resend/stop/restore,
-  backoff 1-2-4-8-16-30, networkChanged, dropped/restored/cellularHint events, loss detection
-  with 3 s grace). Test commits precede implementation commits so RED→GREEN can be replayed in CI.
-- Tasks 6–7: Locus → Anchor (bundle `com.anchorhold.anchor`), joystick/routes/GPX removed,
-  HoldViewModel + IdeviceLocationEngine + UserDefaultsHoldStore + NetworkWatcher + HoldNotifier,
-  pairing dir excluded from backup, LocationEngine.clear reconnects when needed.
-- Task 8 (partial): main screen, Settings, Places, Log screen in Russian.
+## Status
+- Tasks 1–9 done. AnchorCore: 47/47 tests green. App: BUILD SUCCEEDED, unsigned IPA in run artifacts.
+- Final whole-branch review done; Important findings fixed with RED→GREEN tests (see commits 9a700cb..3b39d30).
+- Not yet: release tag `v0.1.0` (needs owner's OK), Task 10 device test by owner.
 
-## Blocked on the owner
-- Task 0: `winget install GitHub.cli` + `gh auth login`.
+## Deferred minors (from review)
+- pending clear is not persisted across an app kill (matters only if iOS keeps the point without a session — spec §9 test 2)
+- back-to-back "dropped"/"restored" alerts after >60 s suspension
+- restore is skipped if pairing appears after launch (restart the app)
+- Xcode pick via `sort -V` on self-hosted runners
 
-## Next steps
-1. `gh repo fork ChrisMack32/Locus --fork-name anchor --clone=false`; `git remote add origin …`.
-2. Replay TDD in CI (ask owner before first push): push `769d562`/`363135b` (RED) → `e36c179` (GREEN),
-   `fca8a0b` (RED) → `24fa2d5`, `1c58b7f` → `8956408`, `93d6c3f` → `23f0599`; then `ad40ec7` (app build).
-3. Fix compile errors from CI (app code has never been compiled — Windows host).
-4. Task 8 rest: translate SetupFlowView, PairOnDeviceView/Service, LocationEngine and PairingStore error strings.
-5. Task 9: README, INSTALL.md (ru), tag v0.1.0 (ask owner before pushing tag).
-6. Final whole-branch review (fresh reviewer), then owner's device test (Task 10).
+## Device test (owner)
+INSTALL.md, then spec §9 tests 1–5 + a 2-hour hold outdoors; export Settings › Журнал.
