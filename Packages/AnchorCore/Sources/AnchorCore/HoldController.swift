@@ -14,6 +14,8 @@ public final class HoldController {
     public var onChange: ((HoldState) -> Void)?
     public var onEvent: ((HoldEvent) -> Void)?
     public var config: HoldConfig
+    /// A release failed and is being retried: the phone may still report the fake point.
+    public var isClearPending: Bool { needsClear }
 
     private let engine: LocationSimulating
     private let store: HoldStore
