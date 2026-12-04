@@ -37,6 +37,8 @@ public struct HoldConfig: Sendable {
     /// Observations this soon after the point was applied are ignored:
     /// CoreLocation may still hand over its last real fix.
     public var observationGrace: TimeInterval = 3
+    /// An engine call running longer than this is reported as stuck.
+    public var attemptTimeout: TimeInterval = 15
 
     public init() {}
 

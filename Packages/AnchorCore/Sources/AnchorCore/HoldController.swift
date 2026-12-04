@@ -28,6 +28,10 @@ public final class HoldController {
     private var nextAttemptAt: Date?
     private var failures = 0
     private var needsClear = false
+    private var nextClearAt: Date?
+    private var clearFailures = 0
+    private var attemptStartedAt: Date?
+    private var stuckReported = false
     private var isCellularOnly = false
     private var droppedNotified = false
     private var hintSent = false
@@ -49,15 +53,25 @@ public final class HoldController {
     // MARK: Commands
 
     public func start(_ coordinate: Coordinate) async {
+        var samePointHeld = false
+        if case .holding = state, point == coordinate { samePointHeld = true }
+        let moved = point != coordinate
         point = coordinate
         store.saveActivePoint(coordinate)
         needsClear = false
+        nextClearAt = nil
+        if moved {
+            // A new point is a new episode: fresh backoff, fresh grace window.
+            failures = 0
+            nextAttemptAt = nil
+            hintSent = false
+        }
         record("hold requested at \(coordinate.label)")
+        if !samePointHeld { state = .connecting }
         if inFlight {
             pendingPoint = coordinate
             return
         }
-        if case .holding = state {} else { state = .connecting }
         await attempt(coordinate)
     }
 
@@ -71,6 +85,12 @@ public final class HoldController {
         droppedNotified = false
         hintSent = false
         record("release requested")
+        nextClearAt = nil
+        if inFlight {
+            // One engine call at a time: clear once the current call returns.
+            needsClear = true
+            return
+        }
         await clearNow()
     }
 
@@ -83,12 +103,18 @@ public final class HoldController {
     // MARK: Inputs
 
     public func tick() async {
-        if needsClear, point == nil, !inFlight {
+        let t = now()
+        if inFlight {
+            checkStuck(at: t)
+            checkDropTimeout(at: t)
+            return
+        }
+        if needsClear, point == nil {
+            if let next = nextClearAt, t < next { return }
             await clearNow()
             return
         }
-        guard let point, !inFlight else { return }
-        let t = now()
+        guard let point else { return }
         checkDropTimeout(at: t)
         switch state {
         case .holding:
@@ -144,6 +170,8 @@ public final class HoldController {
 
     private func attempt(_ coordinate: Coordinate) async {
         inFlight = true
+        attemptStartedAt = now()
+        stuckReported = false
         var failure: String?
         do {
             try await engine.set(coordinate)
@@ -151,6 +179,7 @@ public final class HoldController {
             failure = error.localizedDescription
         }
         inFlight = false
+        attemptStartedAt = nil
         lastSendAt = now()
 
         guard self.point != nil else {
@@ -210,13 +239,55 @@ public final class HoldController {
     }
 
     private func clearNow() async {
+        inFlight = true
+        attemptStartedAt = now()
+        stuckReported = false
+        var failure: String?
         do {
             try await engine.clear()
-            needsClear = false
-            record("simulation cleared")
         } catch {
-            needsClear = true
-            record("clear failed, will retry: \(error.localizedDescription)")
+            failure = error.localizedDescription
+        }
+        inFlight = false
+        attemptStartedAt = nil
+
+        if point == nil {
+            if let failure {
+                needsClear = true
+                clearFailures += 1
+                nextClearAt = now().addingTimeInterval(HoldConfig.backoff(attempt: clearFailures))
+                record("clear failed (attempt \(clearFailures)), will retry: \(failure)")
+            } else {
+                needsClear = false
+                clearFailures = 0
+                nextClearAt = nil
+                record("simulation cleared")
+            }
+        } else {
+            needsClear = false
+            clearFailures = 0
+            nextClearAt = nil
+        }
+
+        // A hold requested while the clear was in flight goes now.
+        if let pending = pendingPoint, point != nil {
+            pendingPoint = nil
+            await attempt(pending)
+        }
+    }
+
+    /// An engine call that has not returned for `attemptTimeout` is a hang,
+    /// not progress: show it as reconnecting so the drop timer runs.
+    private func checkStuck(at t: Date) {
+        guard point != nil, !stuckReported, let started = attemptStartedAt,
+              t.timeIntervalSince(started) >= config.attemptTimeout else { return }
+        stuckReported = true
+        record("engine call stuck for \(Int(t.timeIntervalSince(started))) s")
+        switch state {
+        case .holding, .connecting:
+            state = .reconnecting(since: t, attempt: failures + 1)
+        case .idle, .reconnecting, .lost:
+            break
         }
     }
 
