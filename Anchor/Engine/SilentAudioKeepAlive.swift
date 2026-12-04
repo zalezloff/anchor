@@ -6,8 +6,43 @@ import Foundation
 final class SilentAudioKeepAlive {
     private var player: AVAudioPlayer?
     private var wasActive = false
+    /// The owner wants audio running; used to resume after an interruption.
+    private var wanted = false
+    private var interruptionObserver: NSObjectProtocol?
+
+    init() {
+        interruptionObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] note in
+            self?.handleInterruption(note)
+        }
+    }
+
+    deinit {
+        if let interruptionObserver {
+            NotificationCenter.default.removeObserver(interruptionObserver)
+        }
+    }
+
+    private func handleInterruption(_ note: Notification) {
+        guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+        switch type {
+        case .began:
+            // The system stopped our player; allow start() to rebuild it.
+            player = nil
+            wasActive = false
+        case .ended:
+            if wanted { start() }
+        @unknown default:
+            break
+        }
+    }
 
     func start() {
+        wanted = true
         guard !wasActive else { return }
         do {
             let session = AVAudioSession.sharedInstance()
@@ -30,6 +65,7 @@ final class SilentAudioKeepAlive {
     }
 
     func stop() {
+        wanted = false
         player?.stop()
         player = nil
         wasActive = false

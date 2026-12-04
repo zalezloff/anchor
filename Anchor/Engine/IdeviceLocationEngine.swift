@@ -1,5 +1,6 @@
 import AnchorCore
 import Foundation
+import idevice
 
 enum IdeviceEngineError: LocalizedError {
     case noPairing
@@ -18,6 +19,9 @@ final class IdeviceLocationEngine: LocationSimulating {
 
     init(pairing: PairingStore) {
         self.pairing = pairing
+        // Without a timeout a read on a dead tunnel can block for minutes,
+        // freezing the hold (HoldController also flags calls stuck > 15 s).
+        idevice_set_global_timeout(10)
     }
 
     func set(_ coordinate: Coordinate) async throws {

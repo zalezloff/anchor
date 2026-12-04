@@ -5,6 +5,7 @@ import SwiftUI
 struct RootView: View {
     @EnvironmentObject private var session: HoldViewModel
     @EnvironmentObject private var pairing: PairingStore
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showSettings = false
     @State private var showPlaces = false
 
@@ -18,6 +19,13 @@ struct RootView: View {
             )
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background: session.appMovedToBackground()
+            case .active: session.appBecameActive()
+            default: break
+            }
         }
         .sheet(isPresented: $showSettings) {
             SettingsView()
@@ -43,11 +51,12 @@ struct StatusBarView: View {
     @State private var tunnelConnected = LocalDevVPN.isConnected
 
     private var needsVPN: Bool {
-        session.state == .idle && !tunnelConnected
+        session.state == .idle && !session.releasePending && !tunnelConnected
     }
 
     private var color: Color {
         if needsVPN { return AnchorTheme.statusWarn }
+        if session.state == .idle && session.releasePending { return AnchorTheme.statusWarn }
         switch session.state {
         case .idle: return Color.primary.opacity(0.55)
         case .holding: return AnchorTheme.statusGood
@@ -58,6 +67,7 @@ struct StatusBarView: View {
 
     private func title(at now: Date) -> String {
         if needsVPN { return "Подключи LocalDevVPN" }
+        if session.state == .idle && session.releasePending { return "Возвращаю реальную геолокацию…" }
         switch session.state {
         case .idle: return "Не держится"
         case .connecting: return "Подключаюсь…"

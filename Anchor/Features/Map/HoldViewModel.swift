@@ -1,6 +1,7 @@
 import AnchorCore
 import CoreLocation
 import Foundation
+import NetworkExtension
 import UIKit
 
 extension Coordinate {
@@ -23,6 +24,8 @@ final class HoldViewModel: ObservableObject {
     @Published var pin: CLLocationCoordinate2D?
     @Published var mapStyleIndex: Int = 0
     @Published var lastError: String?
+    /// "Вернуть реальную" was pressed but clearing has not succeeded yet.
+    @Published private(set) var releasePending = false
     @Published var favorites: [SavedPlace] = []
     @Published var recents: [SavedPlace] = []
     @Published var resendInterval: TimeInterval {
@@ -41,6 +44,8 @@ final class HoldViewModel: ObservableObject {
     private let network = NetworkWatcher()
     private var ticker: Timer?
     private var tickRunning = false
+    private var vpnObserver: NSObjectProtocol?
+    private var inBackground = false
 
     private static let resendKey = "anchor.resendInterval"
     private let favoritesKey = "anchor.favorites"
@@ -78,6 +83,15 @@ final class HoldViewModel: ObservableObject {
             Task { await self.controller.networkChanged(isCellularOnly: cellularOnly) }
         }
         network.start()
+        vpnObserver = NotificationCenter.default.addObserver(
+            forName: .NEVPNStatusDidChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            // LocalDevVPN reconnecting is a path change for the tunnel: retry now.
+            Task { @MainActor in
+                guard let self else { return }
+                await self.controller.networkChanged(isCellularOnly: self.network.isCellularOnly)
+            }
+        }
         startTicker()
     }
 
@@ -104,7 +118,22 @@ final class HoldViewModel: ObservableObject {
     }
 
     func release() {
-        Task { await controller.stop() }
+        Task {
+            await controller.stop()
+            refreshReleasePending()
+        }
+    }
+
+    /// Scene phase hooks: when nothing is held (or being cleared), stop
+    /// background location so the app does not run — and drain — forever.
+    func appMovedToBackground() {
+        inBackground = true
+        updateLocationKeeper()
+    }
+
+    func appBecameActive() {
+        inBackground = false
+        locationKeeper.start()
     }
 
     /// Resume a point that was being held when the app was last killed.
@@ -128,6 +157,20 @@ final class HoldViewModel: ObservableObject {
             audioKeeper.start()
             locationKeeper.start()
         }
+        updateLocationKeeper()
+    }
+
+    private func refreshReleasePending() {
+        let pending = controller.isClearPending
+        if releasePending != pending { releasePending = pending }
+        updateLocationKeeper()
+    }
+
+    private func updateLocationKeeper() {
+        // Keep running while holding or while a release is still being retried.
+        if inBackground, state == .idle, !controller.isClearPending {
+            locationKeeper.stop()
+        }
     }
 
     private func startTicker() {
@@ -143,6 +186,12 @@ final class HoldViewModel: ObservableObject {
         tickRunning = true
         await controller.tick()
         tickRunning = false
+        refreshReleasePending()
+        // controller.point can change without a state change (same-state moves).
+        let point = controller.point?.clCoordinate
+        if heldPoint?.latitude != point?.latitude || heldPoint?.longitude != point?.longitude {
+            heldPoint = point
+        }
     }
 
     // MARK: Places
