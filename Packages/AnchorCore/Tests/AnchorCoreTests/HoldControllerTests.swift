@@ -109,4 +109,17 @@ final class HoldControllerTests: HoldTestCase {
         XCTAssertFalse(log.entries.isEmpty)
         XCTAssertTrue(log.exportText().contains(p.label))
     }
+
+    func test_log_includesEngineErrorReason() async {
+        engine.setResults = [false]
+        await controller.start(p)
+        XCTAssertTrue(log.exportText().contains("fake engine failure"), log.exportText())
+    }
+
+    func test_log_includesClearErrorReason() async {
+        await controller.start(p)
+        engine.clearResults = [false]
+        await controller.stop()
+        XCTAssertTrue(log.exportText().contains("fake engine failure"), log.exportText())
+    }
 }

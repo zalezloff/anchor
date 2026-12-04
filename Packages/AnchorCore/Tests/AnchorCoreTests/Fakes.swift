@@ -2,7 +2,9 @@ import XCTest
 import Foundation
 @testable import AnchorCore
 
-struct FakeError: Error, Equatable {}
+struct FakeError: LocalizedError, Equatable {
+    var errorDescription: String? { "fake engine failure" }
+}
 
 /// Engine double. Results are consumed in order (default: success). With
 /// `suspendNextSet`, the next `set` parks until `releasePending()` — this
