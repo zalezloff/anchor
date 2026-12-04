@@ -108,8 +108,8 @@ final class PairOnDeviceService: ObservableObject {
     fileprivate func handleConnected() {
         phase = .deviceConnected
         Self.postPlainNotification(
-            title: "Anchor connected",
-            body: "Generating pairing code…"
+            title: "Anchor: iPhone подключился",
+            body: "Создаю код сопряжения…"
         )
     }
 
@@ -125,8 +125,8 @@ final class PairOnDeviceService: ObservableObject {
         phase = .succeeded
         teardown()
         Self.postPlainNotification(
-            title: "Anchor paired",
-            body: "RPPairing is ready. Connect LocalDevVPN, then teleport."
+            title: "Anchor: сопряжение готово",
+            body: "Подключи LocalDevVPN и ставь точку."
         )
     }
 
@@ -166,7 +166,7 @@ final class PairOnDeviceService: ObservableObject {
 
     private static func postPINNotification(_ pin: String) {
         let content = UNMutableNotificationContent()
-        content.title = "Anchor pairing code"
+        content.title = "Код сопряжения Anchor"
         content.body = pin
         content.sound = .default
         if #available(iOS 15.0, *) {
@@ -215,7 +215,7 @@ final class PairOnDeviceService: ObservableObject {
             if let cMessage = err.pointee.message {
                 message = String(cString: cMessage)
             } else {
-                message = "Unknown pairing error (\(err.pointee.code))"
+                message = "Неизвестная ошибка сопряжения (\(err.pointee.code))"
             }
             idevice_error_free(err)
             DispatchQueue.main.async { box.owner?.handleFailure(message) }
@@ -224,7 +224,7 @@ final class PairOnDeviceService: ObservableObject {
 
         guard let outFile else {
             DispatchQueue.main.async {
-                box.owner?.handleFailure("Pairing finished but no pairing file was returned.")
+                box.owner?.handleFailure("Сопряжение прошло, но файл сопряжения не получен.")
             }
             return
         }
@@ -242,11 +242,11 @@ final class PairOnDeviceService: ObservableObject {
             if let cMessage = writeError.pointee.message {
                 message = String(cString: cMessage)
             } else {
-                message = "Failed to write pairing file"
+                message = "Не удалось записать файл сопряжения"
             }
             idevice_error_free(writeError)
             DispatchQueue.main.async {
-                box.owner?.handleFailure("Paired, but failed to save file: \(message)")
+                box.owner?.handleFailure("Сопряжение прошло, но файл не сохранился: \(message)")
             }
             return
         }

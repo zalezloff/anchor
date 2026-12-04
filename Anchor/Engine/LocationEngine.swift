@@ -13,14 +13,14 @@ enum LocationEngineError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidIP: return "Tunnel IP is invalid. Check Settings → Tunnel IP (usually 10.7.0.1)."
-        case .pairingRead: return "Could not read the RPPairing file. Generate one with idevice_pair in RPPairing mode."
-        case .tunnelCreate: return "Could not open the developer tunnel. Is LocalDevVPN connected on Wi‑Fi?"
-        case .remoteServer: return "Connected to the tunnel but RemoteXPC handshake failed."
-        case .simulationCreate: return "Could not open Apple’s location simulation service."
-        case .locationSet: return "Failed to set simulated coordinates."
-        case .locationClear: return "Failed to clear simulated location."
-        case .notActive: return "No active simulation session."
+        case .invalidIP: return "Неверный IP туннеля. Проверь Настройки → IP туннеля (обычно 10.7.0.1)."
+        case .pairingRead: return "Не удалось прочитать файл сопряжения. Сделай сопряжение заново."
+        case .tunnelCreate: return "Не удалось открыть туннель. LocalDevVPN подключён?"
+        case .remoteServer: return "Туннель открыт, но телефон не ответил (RemoteXPC). Проверь Режим разработчика."
+        case .simulationCreate: return "Не удалось открыть службу симуляции геолокации."
+        case .locationSet: return "Не удалось установить точку."
+        case .locationClear: return "Не удалось вернуть реальную геолокацию."
+        case .notActive: return "Нет активной сессии симуляции."
         }
     }
 

@@ -135,9 +135,9 @@ enum PairingImportError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .emptyClipboard:
-            return "Clipboard is empty. Copy your RPPairing plist text (or the file), then try Paste again."
+            return "Буфер обмена пуст. Скопируй текст файла RPPairing и попробуй снова."
         case .invalidContents:
-            return "That doesn’t look like an RPPairing plist. Copy the full pairing file contents and try again."
+            return "Это не похоже на файл RPPairing. Скопируй его содержимое целиком и попробуй снова."
         }
     }
 }

@@ -23,11 +23,11 @@ struct PairOnDeviceView: View {
                 NavigationStack {
                     scrollContent
                         .background(Color.black.ignoresSafeArea())
-                        .navigationTitle("Pair on this iPhone")
+                        .navigationTitle("Сопряжение")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
                             ToolbarItem(placement: .cancellationAction) {
-                                Button("Close") {
+                                Button("Закрыть") {
                                     host.resetToIdle()
                                     dismiss()
                                 }
@@ -75,9 +75,9 @@ struct PairOnDeviceView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("No computer needed")
+            Text("Компьютер не нужен")
                 .font(.title2.weight(.bold))
-            Text("Anchor advertises a pairable host. iOS connects from Developer Mode, then Anchor shows a 6-digit code for you to type.")
+            Text("Anchor притворяется компьютером для сопряжения. iOS подключится из Режима разработчика, а Anchor покажет 6-значный код.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
@@ -85,9 +85,9 @@ struct PairOnDeviceView: View {
 
     private var embeddedIntro: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Follow these steps")
+            Text("Сделай так")
                 .font(.headline)
-            Text("Keep Anchor open. You’ll leave briefly for Settings, then come back with a code.")
+            Text("Не закрывай Anchor. Ненадолго перейдёшь в Настройки и вернёшься с кодом.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
@@ -95,10 +95,10 @@ struct PairOnDeviceView: View {
 
     private var steps: some View {
         VStack(alignment: .leading, spacing: 12) {
-            step(1, "Tap Start pairing and allow Local Network + Location when asked.")
-            step(2, "Allow notifications — the code can appear as a banner over Settings.")
-            step(3, "Open Settings › Privacy & Security › Developer Mode › Pair with Anchor → Pair.")
-            step(4, "Enter your unlock passcode first. On the next prompt, type Anchor’s 6-digit code.")
+            step(1, "Нажми «Начать сопряжение» и разреши Локальную сеть и Геолокацию.")
+            step(2, "Разреши уведомления — код придёт баннером поверх Настроек.")
+            step(3, "Открой Настройки › Конфиденциальность и безопасность › Режим разработчика › Pair with Anchor → Pair.")
+            step(4, "Сначала введи код-пароль телефона. Во втором окне — 6-значный код из Anchor.")
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -123,7 +123,7 @@ struct PairOnDeviceView: View {
             Label("If the code isn’t here yet", systemImage: "lightbulb.fill")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(AnchorTheme.accentSecondary)
-            Text("Keep the app listening while you confirm in Developer Mode. Don’t force-quit. If “Pair with Anchor” vanishes, stop/start pairing and reopen Developer Mode.")
+            Text("Anchor должен оставаться запущенным, пока ты подтверждаешь в Режиме разработчика. Не смахивай его. Если пункт «Pair with Anchor» пропал — перезапусти сопряжение и открой Режим разработчика снова.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -141,21 +141,21 @@ struct PairOnDeviceView: View {
                     .foregroundStyle(.secondary)
             case .advertising:
                 ProgressView()
-                Text("Waiting for Settings…")
+                Text("Жду Настройки…")
                     .font(.headline)
-                Text("In Developer Mode tap Pair with Anchor → Pair.")
+                Text("В Режиме разработчика нажми Pair with Anchor → Pair.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             case .deviceConnected:
                 ProgressView()
-                Text("iPhone connected")
+                Text("iPhone подключился")
                     .font(.headline)
-                Text("Generating your 6-digit code…")
+                Text("Создаю 6-значный код…")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             case .awaitingPIN(let pin):
-                Text("Enter this code in Settings")
+                Text("Введи этот код в Настройках")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 Text(pin)
@@ -164,7 +164,7 @@ struct PairOnDeviceView: View {
                     .monospacedDigit()
                     .foregroundStyle(AnchorTheme.accent)
                     .textSelection(.enabled)
-                Text("Second prompt only — after your unlock passcode.")
+                Text("Только во втором окне — после код-пароля телефона.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -172,11 +172,11 @@ struct PairOnDeviceView: View {
                 Image(systemName: "checkmark.seal.fill")
                     .font(.largeTitle)
                     .foregroundStyle(AnchorTheme.statusGood)
-                Text("Paired")
+                Text("Готово")
                     .font(.title3.weight(.bold))
                 Text(mode == .embedded
-                     ? "Next we’ll set up LocalDevVPN."
-                     : "RPPairing file saved. Connect LocalDevVPN, then teleport.")
+                     ? "Дальше настроим LocalDevVPN."
+                     : "Сопряжение сохранено. Подключи LocalDevVPN и ставь точку.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -184,7 +184,7 @@ struct PairOnDeviceView: View {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.largeTitle)
                     .foregroundStyle(AnchorTheme.statusWarn)
-                Text("Pairing failed")
+                Text("Сопряжение не удалось")
                     .font(.title3.weight(.bold))
                 Text(message)
                     .font(.footnote)
@@ -205,7 +205,7 @@ struct PairOnDeviceView: View {
                 host.acknowledgeFailure()
                 host.start(pairingStore: pairing)
             } label: {
-                Text(host.phase == .idle ? "Start pairing" : "Try again")
+                Text(host.phase == .idle ? "Начать сопряжение" : "Попробовать снова")
                     .font(.headline)
                     .foregroundStyle(.black)
                     .frame(maxWidth: .infinity)
@@ -222,7 +222,7 @@ struct PairOnDeviceView: View {
                     dismiss()
                 }
             } label: {
-                Text(mode == .embedded ? "Continue" : "Done")
+                Text(mode == .embedded ? "Дальше" : "Готово")
                     .font(.headline)
                     .foregroundStyle(.black)
                     .frame(maxWidth: .infinity)
@@ -234,9 +234,9 @@ struct PairOnDeviceView: View {
         case .advertising, .deviceConnected, .awaitingPIN:
             Text({
                 switch host.phase {
-                case .awaitingPIN: return "Type the code above into the second Settings prompt."
-                case .deviceConnected: return "Connected — code coming next."
-                default: return "Waiting for iOS to connect… don’t force-quit Anchor."
+                case .awaitingPIN: return "Введи код выше во втором окне Настроек."
+                case .deviceConnected: return "Подключился — сейчас будет код."
+                default: return "Жду подключения iOS… не смахивай Anchor."
                 }
             }())
                 .font(.caption)

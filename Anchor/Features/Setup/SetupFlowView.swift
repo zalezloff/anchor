@@ -164,7 +164,7 @@ struct SetupFlowView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Step \(step.rawValue + 1) of \(Step.allCases.count)")
+        .accessibilityLabel("Шаг \(step.rawValue + 1) из \(Step.allCases.count)")
     }
 
     // MARK: - Welcome
@@ -186,7 +186,7 @@ struct SetupFlowView: View {
                         .font(.system(size: 48, weight: .bold, design: .rounded))
                         .tracking(-0.5)
 
-                    Text("Teleport your location.\nNo computer required.")
+                    Text("Поставь точку — она держится.\nБез компьютера.")
                         .font(.title3)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -200,11 +200,11 @@ struct SetupFlowView: View {
             Spacer()
 
             VStack(spacing: 14) {
-                Text("A short setup — about two minutes.")
+                Text("Короткая настройка — минуты две.")
                     .font(.subheadline)
                     .foregroundStyle(.tertiary)
 
-                primaryButton("Get started") {
+                primaryButton("Начать") {
                     SetupGate.markInProgress()
                     withAnimation { step = .pairing }
                 }
@@ -220,11 +220,11 @@ struct SetupFlowView: View {
     private var pairingPage: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Connect this iPhone")
+                Text("Сопряжение с iPhone")
                     .font(.title.weight(.bold))
                 Text(supportsOnDevicePairing
-                     ? "Anchor needs a one-time pairing so it can set your location. You’ll confirm a short code in Settings."
-                     : "Import a pairing file from your computer — Anchor uses it to set your location securely on this device.")
+                     ? "Один раз связываем Anchor с этим iPhone. Сначала включи Режим разработчика: Настройки › Конфиденциальность и безопасность › Режим разработчика (телефон перезагрузится). Потом подтвердишь короткий код."
+                     : "Импортируй файл сопряжения, созданный на компьютере. Режим разработчика тоже должен быть включён: Настройки › Конфиденциальность и безопасность › Режим разработчика.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -243,7 +243,7 @@ struct SetupFlowView: View {
                     .padding(.horizontal, 24)
                 Spacer()
                 VStack(spacing: 12) {
-                    primaryButton("Import pairing file") {
+                    primaryButton("Импортировать файл") {
                         showImporter = true
                     }
                     Button {
@@ -254,7 +254,7 @@ struct SetupFlowView: View {
                             session.lastError = error.localizedDescription
                         }
                     } label: {
-                        Text("Paste from clipboard")
+                        Text("Вставить из буфера")
                             .font(.headline)
                             .foregroundStyle(.primary)
                             .frame(maxWidth: .infinity)
@@ -272,9 +272,9 @@ struct SetupFlowView: View {
 
     private var importPairingCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            stepRow(1, "On a Mac, run idevice_pair and create an RPPairing file.")
-            stepRow(2, "AirDrop / Share into Anchor, or copy the plist text.")
-            stepRow(3, "Tap Import, or Paste from clipboard if the picker doesn’t work (LiveContainer).")
+            stepRow(1, "На компьютере запусти idevice_pair и создай файл RPPairing.")
+            stepRow(2, "Отправь его в Anchor через AirDrop / «Поделиться» или скопируй текст plist.")
+            stepRow(3, "Нажми «Импортировать» или «Вставить из буфера», если выбор файла не работает.")
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -307,12 +307,12 @@ struct SetupFlowView: View {
                     .foregroundStyle(AnchorTheme.accent)
 
                 VStack(spacing: 10) {
-                    Text(localDevVPNInstalled ? "Connect LocalDevVPN" : "One more app")
+                    Text(localDevVPNInstalled ? "Подключи LocalDevVPN" : "Ещё одно приложение")
                         .font(.title.weight(.bold))
 
                     Text(localDevVPNInstalled
-                         ? "LocalDevVPN is installed. Open it to turn on the private tunnel Anchor needs, then come back here."
-                         : "LocalDevVPN creates a private tunnel Anchor uses to talk to your phone’s location system. Install it, turn it on, then you’re ready to teleport.")
+                         ? "LocalDevVPN установлен. Открой его, включи туннель и вернись сюда."
+                         : "LocalDevVPN создаёт локальный туннель, через который Anchor подменяет геолокацию. Трафик не уходит с телефона. Установи его и включи.")
                         .font(.body)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -321,13 +321,15 @@ struct SetupFlowView: View {
 
                 VStack(alignment: .leading, spacing: 12) {
                     if localDevVPNInstalled {
-                        tipRow(systemImage: "checkmark.circle.fill", title: "Installed", detail: "LocalDevVPN is on this iPhone.")
-                        tipRow(systemImage: "power.circle.fill", title: "Connect", detail: "Tap below to open it and start the tunnel. You’ll bounce back to Anchor.")
+                        tipRow(systemImage: "checkmark.circle.fill", title: "Установлен", detail: "LocalDevVPN уже на этом iPhone.")
+                        tipRow(systemImage: "power.circle.fill", title: "Подключи", detail: "Нажми кнопку ниже, включи туннель и вернись в Anchor.")
                     } else {
-                        tipRow(systemImage: "arrow.down.app.fill", title: "Install", detail: "Get LocalDevVPN from the App Store.")
-                        tipRow(systemImage: "power.circle.fill", title: "Connect", detail: "Open it and turn the VPN on. Leave the default IP alone.")
+                        tipRow(systemImage: "arrow.down.app.fill", title: "Установи", detail: "Скачай LocalDevVPN из App Store (бесплатно).")
+                        tipRow(systemImage: "power.circle.fill", title: "Подключи", detail: "Открой его и включи VPN. IP по умолчанию не трогай.")
                     }
-                    tipRow(systemImage: "wifi", title: "First teleport on Wi‑Fi", detail: "Start your first teleport while on Wi‑Fi. After that, it can keep working on cellular.")
+                    tipRow(systemImage: "wifi", title: "Первая точка — на Wi‑Fi", detail: "Ставь точку, когда подключён к Wi‑Fi. Дальше она держится и на мобильном интернете.")
+                    tipRow(systemImage: "rectangle.stack.badge.minus", title: "Не смахивай Anchor", detail: "Если закрыть Anchor из многозадачности, удержание остановится.")
+                    tipRow(systemImage: "eye.trianglebadge.exclamationmark", title: "Подмену можно заметить", detail: "Приложения могут видеть флаг «симулированная локация». Без джейлбрейка его не убрать.")
                 }
                 .padding(18)
                 .anchorGlass(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -346,7 +348,7 @@ struct SetupFlowView: View {
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: localDevVPNInstalled ? "lock.shield.fill" : "apple.logo")
-                        Text(localDevVPNInstalled ? "Open LocalDevVPN" : "Get LocalDevVPN")
+                        Text(localDevVPNInstalled ? "Открыть LocalDevVPN" : "Скачать LocalDevVPN")
                             .fontWeight(.semibold)
                     }
                     .frame(maxWidth: .infinity)
@@ -357,7 +359,7 @@ struct SetupFlowView: View {
                 }
                 .buttonStyle(.plain)
 
-                primaryButton("I’ve connected it — continue") {
+                primaryButton("Подключил — дальше") {
                     onFinished()
                 }
             }
