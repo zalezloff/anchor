@@ -20,7 +20,7 @@ env:
 
 jobs:
   core-tests:
-    runs-on: macos-latest
+    runs-on: ${{ vars.MAC_RUNNER || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
       - name: swift test
@@ -31,7 +31,7 @@ jobs:
         run: grep -E "error:|failed|passed|Executed" core-tests.log | tail -40 || true
 
   ipa:
-    runs-on: macos-latest
+    runs-on: ${{ vars.MAC_RUNNER || 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
 
