@@ -5,13 +5,13 @@ options:
     iOS: "18.0"
   xcodeVersion: "16.0"
   createIntermediateGroups: true
-packages:
-  AnchorCore:
-    path: Packages/AnchorCore
   # Icon Composer packages must be treated as a single file, not exploded.
   fileTypes:
     icon:
       file: true
+packages:
+  AnchorCore:
+    path: Packages/AnchorCore
 settings:
   base:
     # Set your Apple Developer Team ID to build from source (see README).
