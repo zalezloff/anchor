@@ -18,11 +18,14 @@ final class FakeEngine: LocationSimulating {
     var clearResults: [Bool] = []
     var alwaysFailSet = false
     var suspendNextSet = false
+    var suspendNextClear = false
     private(set) var inFlight = 0
     private(set) var maxConcurrent = 0
     private var pending: CheckedContinuation<Void, Never>?
+    private var pendingClear: CheckedContinuation<Void, Never>?
 
     var hasPending: Bool { pending != nil }
+    var hasPendingClear: Bool { pendingClear != nil }
 
     func set(_ c: Coordinate) async throws {
         inFlight += 1
@@ -39,9 +42,22 @@ final class FakeEngine: LocationSimulating {
     }
 
     func clear() async throws {
+        inFlight += 1
+        maxConcurrent = max(maxConcurrent, inFlight)
         clearCalls += 1
+        if suspendNextClear {
+            suspendNextClear = false
+            await withCheckedContinuation { pendingClear = $0 }
+        }
+        inFlight -= 1
         let ok = clearResults.isEmpty ? true : clearResults.removeFirst()
         if !ok { throw FakeError() }
+    }
+
+    func releasePendingClear() {
+        let c = pendingClear
+        pendingClear = nil
+        c?.resume()
     }
 
     func releasePending() {

@@ -85,8 +85,10 @@ final class HoldControllerTests: HoldTestCase {
         await starting.value
         XCTAssertEqual(controller.state, .idle)
         XCTAssertNil(store.saved)
+        XCTAssertEqual(engine.maxConcurrent, 1, "stop must not clear while a set is in flight")
         await tick(at: 1)
-        XCTAssertGreaterThanOrEqual(engine.clearCalls, 2, "a set that landed after stop must be cleared again")
+        XCTAssertGreaterThanOrEqual(engine.clearCalls, 1, "a set that landed after stop must be cleared")
+        XCTAssertEqual(engine.maxConcurrent, 1)
     }
 
     func test_restoreIfNeeded_resumesSavedPoint() async {
