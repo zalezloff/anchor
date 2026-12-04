@@ -35,8 +35,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Show Xcode version
-        run: xcodebuild -version
+      - name: Select newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          XC=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC/Contents/Developer"; fi
+          xcodebuild -version
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -57,8 +61,10 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            build | tee xcodebuild.log | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" || true
-          test -d "build/Build/Products/Release-iphoneos/$APP_NAME.app"
+            build | tee xcodebuild.log | { grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true; }
+          # pipefail carries xcodebuild's status; also require the linked binary.
+          grep -q "BUILD SUCCEEDED" xcodebuild.log
+          test -f "build/Build/Products/Release-iphoneos/$APP_NAME.app/$APP_NAME"
 
       - name: Package IPA
         run: |

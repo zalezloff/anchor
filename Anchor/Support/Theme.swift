@@ -23,24 +23,33 @@ struct AnchorGlassModifier<S: Shape>: ViewModifier {
     var tint: Color?
 
     func body(content: Content) -> some View {
+        #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             content
                 .glassEffect(glass, in: shape)
                 // Glass draws outside the layout bounds; expand hit-testing to match.
                 .contentShape(shape)
         } else {
-            content
-                .background {
-                    shape.fill(.ultraThinMaterial)
-                    if let tint {
-                        shape.fill(tint.opacity(0.55))
-                    }
-                }
-                .overlay(shape.stroke(AnchorTheme.panelStroke, lineWidth: 1))
-                .contentShape(shape)
+            fallback(content)
         }
+        #else
+        fallback(content)
+        #endif
     }
 
+    private func fallback(_ content: Content) -> some View {
+        content
+            .background {
+                shape.fill(.ultraThinMaterial)
+                if let tint {
+                    shape.fill(tint.opacity(0.55))
+                }
+            }
+            .overlay(shape.stroke(AnchorTheme.panelStroke, lineWidth: 1))
+            .contentShape(shape)
+    }
+
+    #if compiler(>=6.2)
     @available(iOS 26.0, *)
     private var glass: Glass {
         var g: Glass = style == .clear ? .clear : .regular
@@ -48,6 +57,7 @@ struct AnchorGlassModifier<S: Shape>: ViewModifier {
         if let tint { g = g.tint(tint) }
         return g
     }
+    #endif
 }
 
 extension View {
